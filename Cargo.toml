@@ -1,0 +1,28 @@
+[package]
+name = "prome-protocol"
+version = "0.1.0"
+edition = "2021"
+license = "WTFPL"
+publish = false
+
+[dependencies]
+arrayref = "0.3.7"
+borsh = "1.5.0"
+num-derive = "0.4.2"
+num-traits = "0.2.19"
+solana-program = "=1.18.12"
+spl-token = "=4.0.0"
+thiserror = "1.0.60"
+
+[features]
+test-bpf = []
+
+[dev-dependencies]
+assert_matches = "1.4.0"
+solana-logger = "=1.18.12"
+solana-program-test = "=1.18.12"
+solana-sdk = "=1.18.12"
+solana-validator = "=1.18.12"
+
+[lib]
+crate-type = ["cdylib", "lib"]
