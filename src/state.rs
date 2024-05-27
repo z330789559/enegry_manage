@@ -60,46 +60,46 @@ impl Pack for Contract {
             operators_src = rest;
         }
 
-        Ok(Self { is_initialized , admin, operators })
+        Ok(Self {
+            is_initialized,
+            admin,
+            operators,
+        })
     }
 }
-
 
 #[repr(C)]
 #[derive(BorshSerialize, BorshDeserialize, Debug, Clone)]
 pub struct WeiLandDevice {
     pub is_initialized: bool,
-    pub is_start:bool,
-    pub bump: u8, //设备的seed
-    pub authority: Pubkey, //设备拥有者
-    pub total_supply: u64, //总供应量
+    pub is_start: bool,
+    pub bump: u8,            //设备的seed
+    pub authority: Pubkey,   //设备拥有者
+    pub total_supply: u64,   //总供应量
     pub current_supply: u64, //当前供应量
-    pub swap_token: Pubkey, // 购买token的mint 地址
-    pub pool_token: Pubkey, //购买token 池子token holder地址
-    pub device_key: Pubkey, //设备的公钥
-    pub interest_rate: u64, //汇率
+    pub swap_token: Pubkey,  // 购买token的mint 地址
+    pub pool_token: Pubkey,  //购买token 池子token holder地址
+    pub device_key: Pubkey,  //设备的公钥
+    pub interest_rate: u64,  //汇率
     pub total_reward: u64,
     pub meta_data: String, //设备元数据; 200 chars max
-
-
 }
-
 
 #[repr(C)]
 #[derive(BorshSerialize, BorshDeserialize, Debug, Clone)]
-pub struct RewardTokenPool{
+pub struct RewardTokenPool {
     pub is_initialized: bool,
-    pub mint_address: Pubkey, //奖励token mint地址
+    pub mint_address: Pubkey,   //奖励token mint地址
     pub holder_address: Pubkey, //奖励token holder地址
-    pub total_reward: u64, //总奖励
-    pub remain_reward: u64, //剩余奖励
+    pub total_reward: u64,      //总奖励
+    pub remain_reward: u64,     //剩余奖励
 }
 impl Sealed for RewardTokenPool {}
-impl RewardTokenPool{
+impl RewardTokenPool {
     const LEN: usize = 1 + 32 + 32 + 8 + 8;
 }
 
-impl Pack for RewardTokenPool{
+impl Pack for RewardTokenPool {
     const LEN: usize = RewardTokenPool::LEN;
     fn pack_into_slice(&self, output: &mut [u8]) {
         let output = array_mut_ref![output, 0, RewardTokenPool::LEN];
@@ -128,13 +128,8 @@ impl Pack for RewardTokenPool{
             return Err(ProgramError::InvalidAccountData);
         }
         let src = array_ref![src, 0, RewardTokenPool::LEN];
-        let (
-            is_initialized,
-            mint_address,
-            holder_address,
-            total_reward,
-            remain_reward,
-        ) = array_refs![src, 1, 32, 32, 8, 8];
+        let (is_initialized, mint_address, holder_address, total_reward, remain_reward) =
+            array_refs![src, 1, 32, 32, 8, 8];
         Ok(RewardTokenPool {
             is_initialized: is_initialized[0] == 1,
             mint_address: Pubkey::new_from_array(*mint_address),
@@ -143,12 +138,10 @@ impl Pack for RewardTokenPool{
             remain_reward: u64::from_le_bytes(*remain_reward),
         })
     }
-
 }
 
-
-impl WeiLandDevice{
-    const LEN: usize = 1 + 1 + 32 + 1  + 8 + 8 + 32  + 32 + 32  + 8 +  8 + 4 + 200 ;
+impl WeiLandDevice {
+    const LEN: usize = 1 + 1 + 32 + 1 + 8 + 8 + 32 + 32 + 32 + 8 + 8 + 4 + 200;
 }
 
 impl Sealed for WeiLandDevice {}
@@ -171,7 +164,7 @@ impl Pack for WeiLandDevice {
             total_reward_dst,
             meta_len_dst,
             meta_data_dst,
-        ) = mut_array_refs![output, 1, 1, 32, 1, 8, 8, 32, 32, 32, 8,8, 4,200];
+        ) = mut_array_refs![output, 1, 1, 32, 1, 8, 8, 32, 32, 32, 8, 8, 4, 200];
         let WeiLandDevice {
             is_initialized,
             is_start,
@@ -220,9 +213,9 @@ impl Pack for WeiLandDevice {
             total_reward,
             meta_len,
             meta_data,
-        ) = array_refs![src, 1, 1, 32, 1, 8, 8, 32, 32, 32, 8,8, 4, 200];
+        ) = array_refs![src, 1, 1, 32, 1, 8, 8, 32, 32, 32, 8, 8, 4, 200];
         let len = u32::from_le_bytes(*meta_len) as usize;
-       let meta= &meta_data[0..len];
+        let meta = &meta_data[0..len];
         Ok(WeiLandDevice {
             is_initialized: is_initialized[0] == 1,
             is_start: is_start[0] == 1,
@@ -235,7 +228,7 @@ impl Pack for WeiLandDevice {
             device_key: Pubkey::new_from_array(*device_key),
             interest_rate: u64::from_le_bytes(*interest_rate),
             total_reward: u64::from_le_bytes(*total_reward),
-            meta_data:  String::from_utf8(meta.to_vec()).unwrap(),
+            meta_data: String::from_utf8(meta.to_vec()).unwrap(),
         })
     }
 }
@@ -248,12 +241,12 @@ impl IsInitialized for WeiLandDevice {
 
 #[repr(C)]
 #[derive(BorshSerialize, BorshDeserialize, Debug, Clone)]
-pub struct Share{
+pub struct Share {
     pub is_initialized: bool,
     pub authority: Pubkey, //属于哪个地址必须地址签名
     pub amount: u64,
-    pub device: Pubkey, //属于哪个设备
-    pub reward: u64, //已经领取的奖励
+    pub device: Pubkey,    //属于哪个设备
+    pub reward: u64,       //已经领取的奖励
     pub total_reward: u64, //领取时候奖励快照
 }
 
@@ -291,18 +284,12 @@ impl Pack for Share {
         total_reward_dst.copy_from_slice(&total_reward.to_le_bytes());
     }
     fn unpack_from_slice(src: &[u8]) -> Result<Self, ProgramError> {
-        if  src.len() != Share::LEN {
+        if src.len() != Share::LEN {
             return Err(ProgramError::InvalidAccountData);
         }
         let src = array_ref![src, 0, Share::LEN];
-        let (
-            is_initialized,
-            authority,
-            amount,
-            device,
-            reward,
-            total_reward,
-        ) = array_refs![src, 1, 32, 8, 32, 8, 8];
+        let (is_initialized, authority, amount, device, reward, total_reward) =
+            array_refs![src, 1, 32, 8, 32, 8, 8];
         Ok(Share {
             is_initialized: is_initialized[0] == 1,
             authority: Pubkey::new_from_array(*authority),
@@ -314,8 +301,8 @@ impl Pack for Share {
     }
 }
 
-    impl IsInitialized  for Share {
-        fn is_initialized(&self) -> bool {
-            self.is_initialized
-        }
+impl IsInitialized for Share {
+    fn is_initialized(&self) -> bool {
+        self.is_initialized
     }
+}

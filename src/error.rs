@@ -30,7 +30,6 @@ macro_rules! require {
     };
 }
 
-
 #[derive(Error, Clone, Debug, Eq, PartialEq, FromPrimitive)]
 pub enum AssetError {
     #[error("invalid  contract owner")]
@@ -40,7 +39,7 @@ pub enum AssetError {
     InvalidPayToken,
 
     #[error("invalid swap token")]
-     DeviceUnStart,
+    DeviceUnStart,
     #[error("invalid swap token")]
     InvalidPoolAccount,
 
@@ -51,12 +50,7 @@ pub enum AssetError {
     InvalidDeviceOwner,
 
     #[error("no can claim reward")]
-    NoCanClaimReward
-
-
-
-
-
+    NoCanClaimReward,
 }
 
 impl PrintProgramError for AssetError {

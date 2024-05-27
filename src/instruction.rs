@@ -6,20 +6,17 @@ use solana_program::pubkey::Pubkey;
 
 #[repr(C)]
 #[derive(Clone, Debug, PartialEq)]
-pub enum  EngageInstruction {
-
+pub enum EngageInstruction {
     ///init project contract global execute once only
     Initialize { admin: Pubkey },
-   ///project contract grade manage mainly add partner
+    ///project contract grade manage mainly add partner
     AddOperator { operator: Pubkey },
 
     ///remove partner
     RemoveOperator { operator: Pubkey },
 
     ///init global reward pool for initialize project
-    InitializeRewardPool {
-        total_supply: u64,
-    },
+    InitializeRewardPool { total_supply: u64 },
 
     /// Publish a new device every device only one time
     PublishDevice {
@@ -39,7 +36,7 @@ pub enum  EngageInstruction {
     },
 
     ///start device mint , can receive reward
-    StartMint,  //start mint
+    StartMint, //start mint
 
     ///upload reward to reward pool
     UploadReward {
@@ -59,7 +56,7 @@ pub enum  EngageInstruction {
     TransferShare,
 }
 impl EngageInstruction {
-    pub  fn unpack(input: &[u8]) -> Result<Self, ProgramError> {
+    pub fn unpack(input: &[u8]) -> Result<Self, ProgramError> {
         let (&tag, rest) = input.split_first().ok_or(ProgramError::Custom(1))?;
         Ok(match tag {
             0 => Self::InitializeAccount,
@@ -67,26 +64,33 @@ impl EngageInstruction {
                 let amount = Self::unpack_amount(rest)?;
                 Self::MintTo { amount }
             }
-            2 =>{
+            2 => {
                 msg!("unpack PublishDevice {}", rest.len());
                 let (authority, rest) = Self::unpack_pubkey(rest)?;
                 let (total_supply, rest) = Self::unpack_u64(rest)?;
                 let (swap_token, rest) = Self::unpack_pubkey(rest)?;
                 let (device_key, rest) = Self::unpack_pubkey(rest)?;
                 let (interest_rate, _rest) = Self::unpack_u64(rest)?;
-                let  (len, meta) = Self::unpack_u32(_rest)?;
+                let (len, meta) = Self::unpack_u32(_rest)?;
                 let meta_data = String::from_utf8(meta[0..len as usize].to_vec()).unwrap();
-                Self::PublishDevice {authority, total_supply, swap_token, device_key,interest_rate, meta_data}
+                Self::PublishDevice {
+                    authority,
+                    total_supply,
+                    swap_token,
+                    device_key,
+                    interest_rate,
+                    meta_data,
+                }
             }
-            3 =>{
+            3 => {
                 let admin = Pubkey::new_from_array(rest.try_into().unwrap());
                 Self::Initialize { admin }
             }
-            4=>{
+            4 => {
                 let operator = Pubkey::new_from_array(rest.try_into().unwrap());
                 Self::AddOperator { operator }
             }
-            5 =>{
+            5 => {
                 let operator = Pubkey::new_from_array(rest.try_into().unwrap());
                 Self::RemoveOperator { operator }
             }
@@ -104,7 +108,7 @@ impl EngageInstruction {
                 Self::ClaimReward { amount }
             }
             10 => Self::TransferShare,
-            11=>{
+            11 => {
                 let amount = Self::unpack_amount(rest)?;
                 Self::WithdrawReward { amount }
             }
@@ -113,7 +117,7 @@ impl EngageInstruction {
     }
     pub fn pack(&self, dst: &mut [u8]) -> Result<(), ProgramError> {
         match self {
-           EngageInstruction::InitializeAccount => {
+            EngageInstruction::InitializeAccount => {
                 dst[0] = 0;
             }
             EngageInstruction::MintTo { amount } => {
@@ -121,17 +125,35 @@ impl EngageInstruction {
                 let output = array_mut_ref![dst, 1, 8];
                 output.copy_from_slice(&amount.to_le_bytes());
             }
-           EngageInstruction::PublishDevice {authority, total_supply, swap_token,device_key,  interest_rate, meta_data} => {
+            EngageInstruction::PublishDevice {
+                authority,
+                total_supply,
+                swap_token,
+                device_key,
+                interest_rate,
+                meta_data,
+            } => {
                 dst[0] = 2;
                 let output = array_mut_ref![dst, 1, 116];
-                let ( authority_dst, total_supply_dst , swap_token_dst, device_key_dst, interest_rate_dst, meta_data_dst)  = mut_array_refs![output, 32, 8, 32,32, 8, 4];
+                let (
+                    authority_dst,
+                    total_supply_dst,
+                    swap_token_dst,
+                    device_key_dst,
+                    interest_rate_dst,
+                    meta_data_dst,
+                ) = mut_array_refs![output, 32, 8, 32, 32, 8, 4];
                 authority_dst.copy_from_slice(authority.as_ref());
                 total_supply_dst.copy_from_slice(&total_supply.to_le_bytes());
                 swap_token_dst.copy_from_slice(swap_token.as_ref());
                 device_key_dst.copy_from_slice(device_key.as_ref());
                 interest_rate_dst.copy_from_slice(&interest_rate.to_le_bytes());
-               meta_data_dst.copy_from_slice(&u32::from_usize(meta_data.len()).and_then(|ref data| Some(data.to_le_bytes())).unwrap()[..]);
-               dst[117..].copy_from_slice(meta_data.as_bytes());
+                meta_data_dst.copy_from_slice(
+                    &u32::from_usize(meta_data.len())
+                        .and_then(|ref data| Some(data.to_le_bytes()))
+                        .unwrap()[..],
+                );
+                dst[117..].copy_from_slice(meta_data.as_bytes());
 
                 // let clen=  meta_data.as_bytes().len();
                 // meta_data_dst[0..clen].copy_from_slice(meta_data.as_bytes());
@@ -142,12 +164,12 @@ impl EngageInstruction {
                 let output = array_mut_ref![dst, 1, 32];
                 output.copy_from_slice(admin.as_ref());
             }
-           EngageInstruction::AddOperator { operator } => {
+            EngageInstruction::AddOperator { operator } => {
                 dst[0] = 4;
                 let output = array_mut_ref![dst, 1, 32];
                 output.copy_from_slice(operator.as_ref());
             }
-           EngageInstruction::RemoveOperator { operator } => {
+            EngageInstruction::RemoveOperator { operator } => {
                 dst[0] = 5;
                 let output = array_mut_ref![dst, 1, 32];
                 output.copy_from_slice(operator.as_ref());
@@ -182,7 +204,11 @@ impl EngageInstruction {
         Ok(())
     }
     fn unpack_pubkey(input: &[u8]) -> Result<(Pubkey, &[u8]), ProgramError> {
-        let pubkey = Pubkey::new(input.get(..32).ok_or(ProgramError::InvalidInstructionData)?);
+        let pubkey = Pubkey::new(
+            input
+                .get(..32)
+                .ok_or(ProgramError::InvalidInstructionData)?,
+        );
         Ok((pubkey, &input[32..]))
     }
     fn unpack_u64(input: &[u8]) -> Result<(u64, &[u8]), ProgramError> {
@@ -201,7 +227,7 @@ impl EngageInstruction {
             .ok_or(ProgramError::InvalidInstructionData)?;
         Ok((amount, &input[4..]))
     }
-    fn unpack_amount(input: &[u8]) -> Result<u64, ProgramError>{
+    fn unpack_amount(input: &[u8]) -> Result<u64, ProgramError> {
         //解析u64 amount和 pubkey to
         let amount = input
             .get(..8)
