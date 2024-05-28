@@ -239,7 +239,8 @@ impl Processor {
         RewardTokenPool::pack_into_slice(&reward_pool, &mut reward_pool_info.data.borrow_mut());
         Ok(())
     }
-    fn claim_reward(accounts: &[AccountInfo]) -> ProgramResult {
+    fn claim_reward(accounts: &[AccountInfo]) -> ProgramResult
+    {
         ///0. admin_account 1. device_info 2. share_info
         let account_info_iter = &mut accounts.iter();
         let admin_account = next_account_info(account_info_iter)?;
@@ -301,10 +302,39 @@ impl Processor {
         Share::pack_into_slice(&share, &mut share_info.data.borrow_mut());
         Ok(())
     }
-    fn transfer_share(accounts: &[AccountInfo], program_id: &Pubkey) -> ProgramResult {
+    fn transfer_share(accounts: &[AccountInfo], program_id: &Pubkey) -> ProgramResult
+    {
+
+        let account_info_iter = &mut accounts.iter();
+        let from_account = next_account_info(account_info_iter)?;
+        let to_account = next_account_info(account_info_iter)?;
+        let share_info = next_account_info(account_info_iter)?;
+
+        require!(
+            from_account.is_signer,
+            ProgramError::MissingRequiredSignature,
+            "Missing from signature"
+        );
+        let mut share = Share::unpack_from_slice(&share_info.data.borrow()).unwrap();
+        require!(
+            share.is_initialized,
+            ProgramError::InvalidAccountData,
+            "Invalid share account"
+        );
+        require!(
+            share.authority == *from_account.key,
+            AssetError::InvalidDeviceOwner,
+            "Invalid device owner"
+        );
+        //before transfer share , do the share need be claim reward?
+        share.authority = *to_account.key;
+
+        Share::pack_into_slice(&share, &mut share_info.data.borrow_mut());
+
         Ok(())
     }
-    fn start_mint(accounts: &[AccountInfo]) -> ProgramResult {
+    fn start_mint(accounts: &[AccountInfo]) -> ProgramResult
+    {
         let account_info_iter = &mut accounts.iter();
         let admin_account = next_account_info(account_info_iter)?;
         let device_info = next_account_info(account_info_iter)?;
@@ -328,7 +358,8 @@ impl Processor {
         device.pack_into_slice(&mut device_info.data.borrow_mut());
         Ok(())
     }
-    fn upload_reward(accounts: &[AccountInfo], reward: u64) -> ProgramResult {
+    fn upload_reward(accounts: &[AccountInfo], reward: u64) -> ProgramResult
+    {
         //上传账户必须是管理员账户， 设备账户必须符合，
         //0. admin_account 1. contract_account 2. mint_account 3. device_info 4. reward_pool_account
         let account_info_iter = &mut accounts.iter();
@@ -391,7 +422,8 @@ impl Processor {
         accounts: &[AccountInfo],
         total_supply: u64,
         program_id: &Pubkey,
-    ) -> ProgramResult {
+    ) -> ProgramResult
+    {
         let account_info_iter = &mut accounts.iter();
         //1 admin account 2 from account 3 mint account 4 reward pool account 5 to account 6 system program 7 token program 8 rent
         let admin_account = next_account_info(account_info_iter)?; //发起者 ，token发起的拥有者
@@ -536,7 +568,8 @@ impl Processor {
 
         Ok(())
     }
-    fn add_operator(accounts: &[AccountInfo], operator: Pubkey) -> ProgramResult {
+    fn add_operator(accounts: &[AccountInfo], operator: Pubkey) -> ProgramResult
+    {
         let account_info_iter = &mut accounts.iter();
         let account = next_account_info(account_info_iter)?;
         let admin_account = next_account_info(account_info_iter)?;
@@ -556,7 +589,8 @@ impl Processor {
         Ok(())
     }
 
-    fn remove_operator(accounts: &[AccountInfo], operator: Pubkey) -> ProgramResult {
+    fn remove_operator(accounts: &[AccountInfo], operator: Pubkey) -> ProgramResult
+    {
         let account_info_iter = &mut accounts.iter();
         let account = next_account_info(account_info_iter)?;
         let admin_account = next_account_info(account_info_iter)?;
@@ -572,7 +606,8 @@ impl Processor {
         Ok(())
     }
 
-    fn initialize(accounts: &[AccountInfo], admin: Pubkey, program_id: &Pubkey) -> ProgramResult {
+    fn initialize(accounts: &[AccountInfo], admin: Pubkey, program_id: &Pubkey) -> ProgramResult
+    {
         let account_info_iter = &mut accounts.iter();
         let account = next_account_info(account_info_iter)?;
         let admin_account = next_account_info(account_info_iter)?;
@@ -630,7 +665,8 @@ impl Processor {
     }
 
     //创建程序拥有token
-    fn process_initialize_account(program_id: &Pubkey, accounts: &[AccountInfo]) -> ProgramResult {
+    fn process_initialize_account(program_id: &Pubkey, accounts: &[AccountInfo]) -> ProgramResult
+    {
         let accounts_iter = &mut accounts.iter();
         // 0. mint_authority_info 1. pay_token_mint_info 2. token_pool_account 3. device_info  4.  token_program_info 5. sy  6. rent_account
         let mint_authority_info = next_account_info(accounts_iter)?;
@@ -713,7 +749,8 @@ impl Processor {
         program_id: &Pubkey,
         accounts: &[AccountInfo],
         publish_device: WeiLandDevice,
-    ) -> ProgramResult {
+    ) -> ProgramResult
+    {
         msg!("process_publish_device  {:?}", publish_device);
         // 0. authority 1. contract 2. device 3. token_pool 4. system_program 5. rent
         let accounts_iter = &mut accounts.iter();
@@ -1082,6 +1119,7 @@ mod test {
         )
         .await;
     }
+
 
     #[tokio::test]
     async fn test_claim_reward() {
@@ -1487,7 +1525,8 @@ mod test {
         device_key: &Pubkey,
         share_info: &Pubkey,
         amount: u64,
-    ) {
+    )
+    {
         ///0. admin_account 1. device_info 2. share_info 3.reward_receive_account
         let claim_tx = EngageInstruction::ClaimReward { amount };
         let mut buff = vec![0u8; 9];
@@ -1838,7 +1877,8 @@ mod test {
         token_pool: &Pubkey,
         share_info: &Pubkey,
         amount: u64,
-    ) {
+    )
+    {
         // let (token_pool, token_pool_bump) = Pubkey::find_program_address(&[b"TOKEN_POOL".as_ref(), &pda.as_ref()], &program_id);
         // let (share_info, holder_bump) = Pubkey::find_program_address(&[b"SHARE_HOLDER".as_ref(), new_account.pubkey().as_ref(), pda.as_ref()], &program_id);
         let mut buff = vec![0u8; 9];
@@ -2166,6 +2206,146 @@ mod test {
         assert_matches!(banks_client.process_transaction(transaction).await, Ok(()));
         Ok((spl_token_mint.pubkey(), spl_token_holder.pubkey()))
     }
+
+
+    #[tokio::test]
+    async fn test_transfer(){
+        let (program_id, new_account, contract_pda, mut banks_client, payer, recent_blockhash) =
+            initialize_contract().await;
+        let rent = Pubkey::from_str("SysvarRent111111111111111111111111111111111").unwrap();
+        let (pda, bump_seed) =
+            Pubkey::find_program_address(&[b"weiland", payer.pubkey().as_ref()], &program_id);
+
+        let (mint_account, token_account) = create_token_and_mint_to(
+            &mut banks_client,
+            &payer,
+            (10 ^ 9) * 100000000,
+            recent_blockhash,
+        )
+            .await
+            .unwrap();
+        let device_key = Pubkey::new_unique();
+        publish_device(
+            program_id,
+            &payer,
+            contract_pda,
+            &mut banks_client,
+            recent_blockhash,
+            rent,
+            &pda,
+            mint_account,
+            device_key,
+        )
+            .await;
+        let mint_data = banks_client
+            .get_account(mint_account)
+            .await
+            .unwrap()
+            .unwrap();
+        let mint = Mint::unpack(&mint_data.data).unwrap();
+        println!("{:?}", mint);
+
+        let token_holder = create_token_holder_to(
+            &mut banks_client,
+            &new_account,
+            &mint_account,
+            recent_blockhash,
+        )
+            .await
+            .unwrap();
+
+        println!("{:?}, owner :{:?}", token_account, payer.pubkey());
+        transfer_spl_token(
+            &mut banks_client,
+            recent_blockhash,
+            &payer,
+            token_account,
+            mint_account,
+            token_holder,
+            (10 ^ 9) * 100000,
+        )
+            .await;
+
+        let (token_pool, token_pool_bump) =
+            Pubkey::find_program_address(&[b"TOKEN_POOL".as_ref(), &pda.as_ref()], &program_id);
+        let (share_info, holder_bump) = Pubkey::find_program_address(
+            &[
+                b"SHARE_HOLDER".as_ref(),
+                new_account.pubkey().as_ref(),
+                pda.as_ref(),
+            ],
+            &program_id,
+        );
+        buy_share(
+            &program_id,
+            &new_account,
+            &mut banks_client,
+            recent_blockhash,
+            rent,
+            &pda,
+            mint_account,
+            token_holder,
+            &token_pool,
+            &share_info,
+            1000,
+        )
+            .await;
+
+        transfer_share(
+            &program_id,
+            &new_account,
+            &mut banks_client,
+            recent_blockhash,
+            rent,
+            &payer,
+            &share_info,
+
+        )
+            .await;
+
+    }
+
+    async fn transfer_share( program_id: &Pubkey,
+                             from: &Keypair,
+                             banks_client: &mut BanksClient,
+                             recent_blockhash: Hash,
+                             rent: Pubkey,
+                              to:&Keypair,
+                               share_info:&Pubkey)
+    {
+        let mut buff = vec![0u8; 1];
+        let buy_instr = EngageInstruction::TransferShare;
+        let instr = buy_instr.pack(&mut buff);
+        if let Err(error) = instr {
+            print!("{:?}", error);
+        }
+        let transfer_instruction = Instruction {
+            program_id: *program_id,
+            accounts: vec![
+                AccountMeta::new(from.pubkey(), false),
+                AccountMeta::new(to.pubkey(), false),
+                AccountMeta::new(share_info.clone(), false),
+            ],
+            data: buff,
+        };
+        let tx = Transaction::new_signed_with_payer(
+            &[transfer_instruction],
+            Some(&from.pubkey()),
+            &[from],
+            recent_blockhash,
+        );
+        assert_matches!(banks_client.process_transaction(tx).await, Ok(()));
+        let share_info = banks_client
+            .get_account(share_info.clone())
+            .await
+            .unwrap()
+            .unwrap();
+        let share_info_account = Share::unpack_from_slice(&share_info.data).unwrap();
+        assert_eq!(share_info_account.authority, to.pubkey());
+        println!("share_info_account {:?}", share_info_account);
+
+    }
+
 
     #[tokio::test]
     async fn test_mint_token() {
