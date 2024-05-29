@@ -68,6 +68,68 @@ impl Pack for Contract {
     }
 }
 
+
+
+
+#[repr(C)]
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Node {
+    pub is_initialized: bool,
+    pub status:bool,
+    pub admin: Pubkey,
+    pub operator: Pubkey,
+}
+
+
+impl IsInitialized for Node {
+    fn is_initialized(&self) -> bool {
+        self.is_initialized
+    }
+}
+
+
+impl Sealed for Node {}
+
+impl Pack for Node {
+    const LEN: usize = 1 + 1 + 32 + 32 ; // Admin pubkey + num of operators (u32) + up to 10 operators pubkey
+    fn pack_into_slice(&self, dst: &mut [u8]) {
+        let (is_initialized_dst, rest) = dst.split_at_mut(1);
+        is_initialized_dst[0] = self.is_initialized as u8;
+        let (status, rest) = rest.split_at_mut(1);
+        status[0] = self.status as u8;
+        let (admin_dst, rest) = rest.split_at_mut(32);
+        admin_dst.copy_from_slice(self.admin.as_ref());
+
+        let (operator_dst, rest) = rest.split_at_mut(32);
+        operator_dst.copy_from_slice(self.operator.as_ref());
+
+    }
+
+    fn unpack_from_slice(src: &[u8]) -> Result<Self, ProgramError> {
+        if src.len() < 64 {
+            return Err(ProgramError::InvalidAccountData);
+        }
+        let (is_initialized_src, src) = src.split_at(1);
+        let is_initialized = is_initialized_src[0] == 1;
+        let (status_src, src) = src.split_at(1);
+        let status = status_src[0] == 1;
+        let (admin_src, rest) = src.split_at(32);
+        let admin = Pubkey::new_from_array(admin_src.try_into().unwrap());
+
+        let (operator_src, rest) = rest.split_at(32);
+        let operator = Pubkey::new_from_array(operator_src.try_into().unwrap());
+
+        Ok(Self {
+            is_initialized,
+            status,
+            admin,
+            operator,
+        })
+    }
+}
+
+
+
 #[repr(C)]
 #[derive(BorshSerialize, BorshDeserialize, Debug, Clone)]
 pub struct WeiLandDevice {

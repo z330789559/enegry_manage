@@ -29,6 +29,13 @@ pub enum EngageInstruction {
     },
     /// Initialize device reward pool one time  for every device
     InitializeAccount,
+
+    CloseNode,
+
+    OpenNode,
+    AddNode{
+        node_key: Pubkey
+    },
     /// buy device share
     MintTo {
         /// The amount of new tokens to mint
@@ -111,6 +118,14 @@ impl EngageInstruction {
             11 => {
                 let amount = Self::unpack_amount(rest)?;
                 Self::WithdrawReward { amount }
+            }
+            12=>Self::CloseNode,
+            13=>{
+                Self::OpenNode
+            }
+            14 =>{
+                let (node_key,_) = Self::unpack_pubkey(rest).unwrap();
+                Self::AddNode { node_key }
             }
             _ => return Err(ProgramError::Custom(2)),
         })
@@ -199,6 +214,17 @@ impl EngageInstruction {
             }
             EngageInstruction::TransferShare => {
                 dst[0] = 10;
+            }
+            EngageInstruction::CloseNode => {
+                dst[0] = 12;
+            }
+            EngageInstruction::OpenNode => {
+                dst[0] = 13;
+            }
+            EngageInstruction::AddNode { node_key } => {
+                dst[0] = 14;
+                let output = array_mut_ref![dst, 1, 32];
+                output.copy_from_slice(node_key.as_ref());
             }
         }
         Ok(())
